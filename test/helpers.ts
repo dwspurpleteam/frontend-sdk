@@ -6,8 +6,10 @@ export class FakeWindow extends EventTarget {
     this.sent.push({ message, targetOrigin });
   }
 
-  public respond(data: unknown, origin = 'https://host.example'): void {
-    this.dispatchEvent(new MessageEvent('message', { data, origin }));
+  public respond(data: unknown, origin = 'https://host.example', source: unknown = this.parent): void {
+    const event = new MessageEvent('message', { data, origin });
+    Object.defineProperty(event, 'source', { value: source });
+    this.dispatchEvent(event);
   }
 }
 
