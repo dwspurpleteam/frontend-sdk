@@ -7,7 +7,6 @@ interface PendingRequest {
   reject: (reason: PluginSdkError) => void;
 }
 
-/** Сопоставляет ответы postMessage с запросами. В MVP origin и source намеренно не проверяются. */
 export class Bridge {
   private readonly pending = new Map<string, PendingRequest>();
   private destroyed = false;
@@ -49,8 +48,7 @@ export class Bridge {
   }
 
   private readonly onMessage = (event: MessageEvent): void => {
-    // event.origin и event.source намеренно не проверяются: так требует протокол MVP.
-    if (!isHostResponseMessage(event.data)) return;
+    if (event.source !== this.window.parent || !isHostResponseMessage(event.data)) return;
     const pending = this.pending.get(event.data.requestId);
     if (!pending) return;
     clearTimeout(pending.timer);
