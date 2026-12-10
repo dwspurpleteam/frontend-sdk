@@ -70,3 +70,20 @@ npm test
 ```
 
 Аргумент `--sdk-version` обязателен для сборки. При публикации CI формирует имя пакета из имени ветки и версии SDK, а к версии добавляет номер запуска и попытки, например `0.1.0-build.42.1`
+# Secure launch contract (partial EXT-01)
+
+The public entry exports `SecureLaunchContext`, secure request/result/error message types,
+`SECURE_LAUNCH_MESSAGE_TYPES`, `parseSecureLaunchContext`, `parseGetLaunchContextMessage`
+and `parseLaunchContextResponseMessage`. These are pure contract validators, without transport.
+The response parser requires the expected request and checks requestId/nonce/activation binding.
+Request IDs and nonces use independent random 256 bit base64url values (43 characters).
+Errors carry only an allowlisted code; validation failures use a fixed INVALID_RESPONSE message.
+The secure payload follows plugins `contracts/v1/host.schema.json#/$defs/launch`, including
+optional call.name, strict fields, opaque grant format and runtimeCallId=launchParams.call.id.
+
+Validation does not authenticate the sender/token or check current permissions/expiry against
+a clock. MessageChannel, trusted origin/source checks, random generation, getLaunchContext,
+refresh and disposal remain future work. Legacy getLaunchParams/bridge behavior is unchanged;
+secure responses are not accepted by that bridge. No secure credential uses its wildcard path.
+No new SDK release or Quiz dependency pin is supplied by this partial implementation.
+

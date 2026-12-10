@@ -9,6 +9,27 @@ export interface LaunchParams {
   session: { id: string };
 }
 
+/** Host v1 secure payload. Separate from legacy LaunchParams (call.name is optional). */
+export interface SecureLaunchContext {
+  schemaVersion: 1;
+  launchParams: {
+    call: { id: string; name?: string };
+    user: { id: string; displayName: string; isGuest: boolean };
+    session: { id: string };
+  };
+  activationId: string;
+  roomId: string;
+  runtimeCallId: string;
+  subjectId: string;
+  permissions: QuizPermission[];
+  apiBaseUrl: string;
+  /** Opaque credential. Never log or put in URLs. */
+  accessToken: string;
+  expiresAt: string;
+}
+
+export type QuizPermission = 'quiz:read' | 'quiz:answer' | 'quiz:manage';
+
 export interface PluginSdkOptions {
   /** Максимальное время ожидания ответа Host Frontend. По умолчанию 5000 мс. */
   timeoutMs?: number;
