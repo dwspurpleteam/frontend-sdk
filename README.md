@@ -86,4 +86,3 @@ a clock. MessageChannel, trusted origin/source checks, random generation, getLau
 refresh and disposal remain future work. Legacy getLaunchParams/bridge behavior is unchanged;
 secure responses are not accepted by that bridge. No secure credential uses its wildcard path.
 No new SDK release or Quiz dependency pin is supplied by this partial implementation.
-
