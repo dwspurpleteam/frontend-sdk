@@ -17,6 +17,8 @@ interface LaunchContextEnvelope {
 export interface GetLaunchContextMessage extends LaunchContextEnvelope {
   type: typeof SECURE_LAUNCH_MESSAGE_TYPES.request;
   activationId: string;
+  /** Proof installed only in the host-fetched registered frontend document. */
+  documentNonce?: string;
 }
 
 export interface LaunchContextResultMessage extends LaunchContextEnvelope {
@@ -112,10 +114,11 @@ export function parsePluginApiBaseUrl(value: unknown): string {
 }
 
 export function parseGetLaunchContextMessage(value: unknown): GetLaunchContextMessage {
-  const message = record(value, ['type', 'schemaVersion', 'requestId', 'nonce', 'activationId']);
+  const message = record(value, ['type', 'schemaVersion', 'requestId', 'nonce', 'activationId'], ['documentNonce']);
   if (message.type !== SECURE_LAUNCH_MESSAGE_TYPES.request || message.schemaVersion !== 2) return invalid();
   return { type: message.type, schemaVersion: 2, requestId: randomId(message.requestId),
-    nonce: randomId(message.nonce), activationId: uuid(message.activationId) };
+    nonce: randomId(message.nonce), activationId: uuid(message.activationId),
+    ...(message.documentNonce === undefined ? {} : { documentNonce: randomId(message.documentNonce) }) };
 }
 
 /** Correlation is mandatory. Source/origin/MessagePort trust must be checked by the future transport. */

@@ -29,7 +29,9 @@ export class SecureBridge {
     let request;
     try {
       request = parseGetLaunchContextMessage({ type: SECURE_LAUNCH_MESSAGE_TYPES.request,
-        schemaVersion: 2, requestId: random(), nonce: random(), activationId: this.activationId });
+        schemaVersion: 2, requestId: random(), nonce: random(), activationId: this.activationId,
+        ...(this.window.document?.querySelector('meta[name=plugin-document-nonce]')?.getAttribute('content')
+          ? { documentNonce: this.window.document.querySelector('meta[name=plugin-document-nonce]')!.getAttribute('content') } : {}) });
     } catch { return Promise.reject(new PluginSdkError('INVALID_OPTIONS', 'Invalid secure launch configuration')); }
     const expected = request;
     return new Promise((resolve, reject) => {

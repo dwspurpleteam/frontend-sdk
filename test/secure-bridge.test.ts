@@ -106,3 +106,14 @@ test('timeout, host errors, invalid configured origins and destroy fail closed',
     s.sdk.destroy();
   } finally { s.cleanup(); }
 });
+
+ test('carries document proof from host-installed metadata without changing correlation nonce', async () => {
+   const s = setup();
+   Object.assign(s.window, { document: { querySelector: () => ({ getAttribute: () => 'z'.repeat(43) }) } });
+   try {
+     const first = s.sdk.getLaunchContext();
+     assert.equal(s.sent[0].request.documentNonce, 'z'.repeat(43));
+     assert.notEqual(s.sent[0].request.nonce, 'z'.repeat(43));
+     s.reply(); await first;
+   } finally { s.cleanup(); }
+ });
