@@ -58,7 +58,7 @@ test('rejects nonce/request/version/activation mismatch and stale context withou
     const s = setup();
     try {
       const result = s.sdk.getLaunchContext();
-      s.sent[0].port.postMessage({ type: 'PluginGetLaunchContextResult', ...s.sent[0].request, ...patch });
+      s.sent[0].port.postMessage({ ...s.sent[0].request, type: 'PluginGetLaunchContextResult', ...patch });
       await assert.rejects(result, code('INVALID_RESPONSE'));
     } finally { s.cleanup(); }
   }
