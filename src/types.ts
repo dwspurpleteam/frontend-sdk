@@ -9,32 +9,36 @@ export interface LaunchParams {
   session: { id: string };
 }
 
-/** Host v1 secure payload. Separate from legacy LaunchParams (call.name is optional). */
-export interface SecureLaunchContext {
-  schemaVersion: 1;
-  launchParams: {
-    call: { id: string; name?: string };
-    user: { id: string; displayName: string; isGuest: boolean };
-    session: { id: string };
-  };
+export type PlatformIdentityKind = 'account' | 'personal-member' | 'session';
+
+export interface PlatformFacts {
+  pluginId: string;
   activationId: string;
   roomId: string;
   runtimeCallId: string;
+  session: { id: string };
   subjectId: string;
-  permissions: QuizPermission[];
+  identity: { kind: PlatformIdentityKind; identified: boolean };
+  platformRole: string;
+  platformPermissions: Readonly<Record<string, boolean>>;
+}
+
+/** Delegated platform facts; business authorization belongs to the plugin backend. */
+export interface SecureLaunchContext extends PlatformFacts {
+  schemaVersion: 2;
   apiBaseUrl: string;
   /** Opaque credential. Never log or put in URLs. */
   accessToken: string;
   expiresAt: string;
 }
 
-export type QuizPermission = 'quiz:read' | 'quiz:answer' | 'quiz:manage';
-
 export interface PluginSdkOptions {
   /** Exact trusted HTTPS parent origin from deployment configuration, never from iframe messages. */
   hostOrigin?: string;
   /** Expected activation for getLaunchContext. Legacy API needs neither secure option. */
   activationId?: string;
+  /** Expected plugin identity from trusted application configuration. */
+  pluginId?: string;
   /** Максимальное время ожидания ответа Host Frontend. По умолчанию 5000 мс. */
   timeoutMs?: number;
   /** Подменяемый объект Window для тестов. */

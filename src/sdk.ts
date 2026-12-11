@@ -29,14 +29,14 @@ class PluginSdkImpl implements PluginSdk {
       return;
     }
     this.bridge = new Bridge(window, timeoutMs);
-    if (options.hostOrigin && options.activationId) {
-      this.secureBridge = new SecureBridge(window, timeoutMs, options.hostOrigin, options.activationId);
+    if (options.hostOrigin && options.activationId && options.pluginId) {
+      this.secureBridge = new SecureBridge(window, timeoutMs, options.hostOrigin, options.activationId, options.pluginId);
     }
   }
 
   public async getLaunchContext() {
     if (this.destroyed) throw new PluginSdkError('SDK_DESTROYED', 'SDK has already been destroyed');
-    if (!this.secureBridge) throw new PluginSdkError('INVALID_OPTIONS', 'hostOrigin and activationId are required for secure launch');
+    if (!this.secureBridge) throw new PluginSdkError('INVALID_OPTIONS', 'hostOrigin, activationId and pluginId are required for secure launch');
     return this.secureBridge.request();
   }
 

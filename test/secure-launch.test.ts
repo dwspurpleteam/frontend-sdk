@@ -9,32 +9,31 @@ import { isHostResponseMessage } from '../src/messages.js';
 
 const activationId = '799f032c-0260-4b80-b9ad-7b05ab39a2cb';
 const context: SecureLaunchContext = {
-  schemaVersion: 1,
-  launchParams: { call: { id: 'RM_call' }, user: { id: 'subject', displayName: 'Ada', isGuest: false }, session: { id: 'participant' } },
-  activationId, roomId: 'room', runtimeCallId: 'RM_call', subjectId: 'subject',
-  permissions: ['quiz:read', 'quiz:answer'], apiBaseUrl: '/apps/plugin-quiz/api/v1',
+  schemaVersion: 2, pluginId: 'probe',
+  activationId, roomId: 'room', runtimeCallId: 'RM_call', subjectId: 'subject', session: { id: 'participant' },
+  identity: { kind: 'account', identified: true }, platformRole: 'speaker',
+  platformPermissions: { meetingJoin: true }, apiBaseUrl: 'https://host.example/apps/probe/api/v1',
   accessToken: 'a'.repeat(43), expiresAt: '2026-12-11T12:00:00.000Z',
 };
 const request: GetLaunchContextMessage = {
-  type: SECURE_LAUNCH_MESSAGE_TYPES.request, schemaVersion: 1,
+  type: SECURE_LAUNCH_MESSAGE_TYPES.request, schemaVersion: 2,
   requestId: 'b'.repeat(43), nonce: 'c'.repeat(43), activationId,
 };
-const result = { type: SECURE_LAUNCH_MESSAGE_TYPES.result, schemaVersion: 1, requestId: request.requestId, nonce: request.nonce, data: context };
-const error = { type: SECURE_LAUNCH_MESSAGE_TYPES.error, schemaVersion: 1, requestId: request.requestId, nonce: request.nonce, error: { code: 'HOST_UNAVAILABLE' } };
+const result = { type: SECURE_LAUNCH_MESSAGE_TYPES.result, schemaVersion: 2, requestId: request.requestId, nonce: request.nonce, data: context };
+const error = { type: SECURE_LAUNCH_MESSAGE_TYPES.error, schemaVersion: 2, requestId: request.requestId, nonce: request.nonce, error: { code: 'HOST_UNAVAILABLE' } };
 const invalid = (run: () => unknown) => assert.throws(run,
   (error: unknown) => error instanceof PluginSdkError && error.code === 'INVALID_RESPONSE' && !error.message.includes(context.accessToken));
 
-test('secure host payload accepts account/guest, optional call name and returns an isolated copy', () => {
+test('generic facts accept two plugins and API prefixes, returning isolated permissions', () => {
   assert.deepEqual(parseSecureLaunchContext(context), context);
-  const guest = structuredClone(context);
-  guest.launchParams.user.isGuest = true;
-  guest.launchParams.call.name = 'Call';
-  guest.apiBaseUrl += '/'; guest.permissions = ['quiz:manage'];
+  const guest: SecureLaunchContext = { ...context, pluginId: 'second', apiBaseUrl: 'https://host.example/second/api',
+    identity: { kind: 'personal-member', identified: true } };
   const parsed = parseSecureLaunchContext(guest);
   assert.deepEqual(parsed, guest);
-  parsed.permissions.push('quiz:answer'); parsed.launchParams.call.id = 'changed';
-  assert.equal(guest.permissions.length, 1);
-  assert.equal(guest.launchParams.call.id, 'RM_call');
+  (parsed.platformPermissions as Record<string, boolean>).meetingJoin = false;
+  parsed.session.id = 'changed';
+  assert.equal(guest.platformPermissions.meetingJoin, true);
+  assert.equal(guest.session.id, 'participant');
 });
 
 test('secure payload rejects wrong/missing/extra fields at each level and malformed credentials', () => {
@@ -43,28 +42,24 @@ test('secure payload rejects wrong/missing/extra fields at each level and malfor
     delete data[key]; invalid(() => parseSecureLaunchContext(data));
   }
   for (const patch of [
-    { schemaVersion: '1' }, { schemaVersion: 2 }, { roomId: '' }, { subjectId: 'x'.repeat(257) },
-    { activationId: 'not-uuid' }, { runtimeCallId: 'other-call' }, { permissions: ['admin'] },
-    { permissions: ['quiz:read', 'quiz:read', 'quiz:read', 'quiz:read'] },
-    { permissions: 'quiz:read' }, { apiBaseUrl: 'https://evil.test/api' },
-    { apiBaseUrl: '/apps/plugin-quiz/api/v1/../../admin' },
+    { schemaVersion: '2' }, { schemaVersion: 1 }, { roomId: '' }, { subjectId: 'x'.repeat(257) },
+    { activationId: 'not-uuid' }, { platformPermissions: { meetingJoin: 'true' } },
+    { permissions: ['quiz:read'] }, { platformPermissions: [] }, { session: { id: '' } },
+    { identity: { kind: 'session', identified: true } }, { identity: { kind: 'unknown', identified: true } },
+    { apiBaseUrl: 'http://host.example/api' }, { apiBaseUrl: 'https://host.example/a/../api' },
+    { apiBaseUrl: 'https://user@host.example/api' }, { apiBaseUrl: 'https://host.example/api?key=value' },
+    { apiBaseUrl: 'https://host.example/api#fragment' }, { apiBaseUrl: 'https://host.example/%2fapi' },
     { accessToken: 'jwt.value.signature' }, { accessToken: 'a'.repeat(42) }, { accessToken: '+'.repeat(43) },
     { expiresAt: 'tomorrow' }, { expiresAt: '2026-02-30T12:00:00Z' }, { expiresAt: '2026-12-11T12:00:00' },
     { roomMemberToken: 'secret' },
   ]) invalid(() => parseSecureLaunchContext({ ...context, ...patch }));
-  for (const value of [null, [], 1, { ...context, launchParams: [] },
-    { ...context, launchParams: { ...context.launchParams, secret: 'hidden' } },
-    { ...context, launchParams: { ...context.launchParams, call: { id: 'RM_call', name: '' } } },
-    { ...context, launchParams: { ...context.launchParams, user: { ...context.launchParams.user, photoUrl: 'legacy-only' } } },
-    { ...context, launchParams: { ...context.launchParams, session: { id: '' } } },
-    { ...context, launchParams: { ...context.launchParams, user: { ...context.launchParams.user, isGuest: 'false' } } },
-  ]) invalid(() => parseSecureLaunchContext(value));
+  for (const value of [null, [], 1]) invalid(() => parseSecureLaunchContext(value));
 });
 
 test('secure request and correlated result/error envelopes validate through public exports', () => {
   assert.deepEqual(parseGetLaunchContextMessage(request), request);
   assert.deepEqual(parseLaunchContextResponseMessage(result, request), result);
-  for (const code of ['INVALID_REQUEST', 'LAUNCH_CONTEXT_NOT_READY', 'QUIZ_IDENTIFICATION_REQUIRED', 'ACCESS_DENIED', 'HOST_UNAVAILABLE']) {
+  for (const code of ['INVALID_REQUEST', 'CONTEXT_NOT_READY', 'UNSUPPORTED_PROTOCOL', 'ACCESS_DENIED', 'HOST_UNAVAILABLE']) {
     const message = { ...error, error: { code } };
     assert.deepEqual(parseLaunchContextResponseMessage(message, request), message);
   }
@@ -75,7 +70,7 @@ test('secure request and correlated result/error envelopes validate through publ
 
 test('rejects mismatched correlation/version/activation, mixed envelopes and unsafe errors', () => {
   for (const response of [result, error]) {
-    for (const patch of [{ nonce: 'd'.repeat(43) }, { requestId: 'e'.repeat(43) }, { schemaVersion: 2 }, { type: 'unknown' }, { extra: context.accessToken }]) {
+    for (const patch of [{ nonce: 'd'.repeat(43) }, { requestId: 'e'.repeat(43) }, { schemaVersion: 1 }, { type: 'unknown' }, { extra: context.accessToken }]) {
       invalid(() => parseLaunchContextResponseMessage({ ...response, ...patch }, request));
     }
   }

@@ -42,7 +42,7 @@ const publishedPackage = {
 };
 
 await new Promise((resolvePromise, reject) => {
-  const compiler = spawn('tsc', ['-p', 'tsconfig.json'], { cwd: projectDir, stdio: 'inherit' });
+  const compiler = spawn(process.execPath, [resolve(projectDir, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json'], { cwd: projectDir, stdio: 'inherit' });
   compiler.on('error', reject);
   compiler.on('close', (code) => code === 0 ? resolvePromise() : reject(new Error(`tsc exited with ${code}`)));
 });

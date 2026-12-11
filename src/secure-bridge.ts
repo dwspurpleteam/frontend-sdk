@@ -5,10 +5,10 @@ import { PluginSdkError, type SecureLaunchContext } from './types.js';
 export class SecureBridge {
   private readonly pending = new Set<(error: PluginSdkError) => void>();
   private destroyed = false;
-  private binding?: { roomId: string; runtimeCallId: string; subjectId: string };
+  private binding?: string;
 
   constructor(private readonly window: Window, private readonly timeoutMs: number,
-    private readonly hostOrigin: string, private readonly activationId: string) {}
+    private readonly hostOrigin: string, private readonly activationId: string, private readonly pluginId: string) {}
 
   request(): Promise<SecureLaunchContext> {
     if (this.destroyed) return Promise.reject(new PluginSdkError('SDK_DESTROYED', 'SDK has been destroyed'));
@@ -29,7 +29,7 @@ export class SecureBridge {
     let request;
     try {
       request = parseGetLaunchContextMessage({ type: SECURE_LAUNCH_MESSAGE_TYPES.request,
-        schemaVersion: 1, requestId: random(), nonce: random(), activationId: this.activationId });
+        schemaVersion: 2, requestId: random(), nonce: random(), activationId: this.activationId });
     } catch { return Promise.reject(new PluginSdkError('INVALID_OPTIONS', 'Invalid secure launch configuration')); }
     const expected = request;
     return new Promise((resolve, reject) => {
@@ -57,11 +57,13 @@ export class SecureBridge {
             return finish(new PluginSdkError('HOST_ERROR', 'Secure host rejected launch request', { code: response.error.code, message: 'Secure launch denied' }));
           }
           const data = response.data;
-          if (Date.parse(data.expiresAt) <= Date.now() || (this.binding &&
-            (data.roomId !== this.binding.roomId || data.runtimeCallId !== this.binding.runtimeCallId || data.subjectId !== this.binding.subjectId))) {
+          const binding = JSON.stringify([data.pluginId, data.activationId, data.roomId, data.runtimeCallId,
+            data.session.id, data.subjectId, data.apiBaseUrl]);
+          if (data.pluginId !== this.pluginId || Date.parse(data.expiresAt) <= Date.now() ||
+              (this.binding !== undefined && binding !== this.binding)) {
             return finish(new PluginSdkError('INVALID_RESPONSE', 'Stale or changed secure launch binding'));
           }
-          this.binding = { roomId: data.roomId, runtimeCallId: data.runtimeCallId, subjectId: data.subjectId };
+          this.binding = binding;
           finish(undefined, data);
         } catch { finish(new PluginSdkError('INVALID_RESPONSE', 'Invalid secure launch response')); }
       };
