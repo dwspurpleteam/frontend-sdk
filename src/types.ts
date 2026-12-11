@@ -31,6 +31,10 @@ export interface SecureLaunchContext {
 export type QuizPermission = 'quiz:read' | 'quiz:answer' | 'quiz:manage';
 
 export interface PluginSdkOptions {
+  /** Exact trusted HTTPS parent origin from deployment configuration, never from iframe messages. */
+  hostOrigin?: string;
+  /** Expected activation for getLaunchContext. Legacy API needs neither secure option. */
+  activationId?: string;
   /** Максимальное время ожидания ответа Host Frontend. По умолчанию 5000 мс. */
   timeoutMs?: number;
   /** Подменяемый объект Window для тестов. */
@@ -38,12 +42,15 @@ export interface PluginSdkOptions {
 }
 
 export interface PluginSdk {
+  /** Each call requests a fresh grant; no positive authorization cache. */
+  getLaunchContext(): Promise<SecureLaunchContext>;
   getLaunchParams(): Promise<LaunchParams>;
   destroy(): void;
 }
 
 export type PluginSdkErrorCode =
   | 'INVALID_OPTIONS'
+  | 'UNSUPPORTED_HOST'
   | 'HOST_RESPONSE_TIMEOUT'
   | 'HOST_ERROR'
   | 'INVALID_RESPONSE'

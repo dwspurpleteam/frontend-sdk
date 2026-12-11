@@ -1,4 +1,5 @@
 import { Bridge } from './bridge.js';
+import { SecureBridge } from './secure-bridge.js';
 import { MESSAGE_TYPES } from './messages.js';
 import { PluginSdkError, type LaunchParams, type PluginSdk, type PluginSdkOptions } from './types.js';
 import { parseLaunchParams } from './validation.js';
@@ -7,6 +8,7 @@ const DEFAULT_TIMEOUT_MS = 5_000;
 
 class PluginSdkImpl implements PluginSdk {
   private readonly bridge?: Bridge;
+  private readonly secureBridge?: SecureBridge;
   private readonly invalidOptionsMessage?: string;
   private destroyed = false;
   private sequence = 0;
@@ -27,6 +29,15 @@ class PluginSdkImpl implements PluginSdk {
       return;
     }
     this.bridge = new Bridge(window, timeoutMs);
+    if (options.hostOrigin && options.activationId) {
+      this.secureBridge = new SecureBridge(window, timeoutMs, options.hostOrigin, options.activationId);
+    }
+  }
+
+  public async getLaunchContext() {
+    if (this.destroyed) throw new PluginSdkError('SDK_DESTROYED', 'SDK has already been destroyed');
+    if (!this.secureBridge) throw new PluginSdkError('INVALID_OPTIONS', 'hostOrigin and activationId are required for secure launch');
+    return this.secureBridge.request();
   }
 
   public async getLaunchParams(): Promise<LaunchParams> {
@@ -44,6 +55,7 @@ class PluginSdkImpl implements PluginSdk {
     if (this.destroyed) return;
     this.destroyed = true;
     this.bridge?.destroy();
+    this.secureBridge?.destroy();
   }
 
   private nextRequestId(): string {

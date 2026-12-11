@@ -90,7 +90,7 @@ export function parseSecureLaunchContext(value: unknown): SecureLaunchContext {
   const callId = text(call.id);
   if (callId !== data.runtimeCallId || typeof user.isGuest !== 'boolean') return invalid();
   if (!Array.isArray(data.permissions) || data.permissions.length > 3 ||
-      !data.permissions.every(permission => permission === 'quiz:read' || permission === 'quiz:answer' || permission === 'quiz:manage')) return invalid();
+      ![...data.permissions].every(permission => permission === 'quiz:read' || permission === 'quiz:answer' || permission === 'quiz:manage')) return invalid();
   if (typeof data.apiBaseUrl !== 'string' || !/^\/apps\/plugin-quiz\/api\/v1\/?$/.test(data.apiBaseUrl)) return invalid();
   return {
     schemaVersion: 1,
