@@ -70,3 +70,22 @@ npm test
 ```
 
 Аргумент `--sdk-version` обязателен для сборки. При публикации CI формирует имя пакета из имени ветки и версии SDK, а к версии добавляет номер запуска и попытки, например `0.1.0-build.42.1`
+# Secure launch context
+
+Configure `init({ hostOrigin: 'https://trusted-host.example', activationId, pluginId: 'my-plugin' })`, then call
+`getLaunchContext()` for a fresh grant on each launch/refresh. No grant is cached by the SDK.
+An instance retains its first plugin/activation/room/call/session/subject/API-destination binding and rejects changed or expired contexts.
+The host origin must come from deployment configuration, never an iframe message. Requests
+transfer a new MessagePort only to parent with exact HTTPS targetOrigin. Window replies are
+ignored; ports/timers/pending calls are disposed after success, error, timeout or destroy.
+Unsupported/silent hosts fail closed, without falling back to the legacy credential path.
+
+Pure runtime parsers and message/payload types remain public exports. They check structure,
+version and correlation, not grant authenticity or current permissions (Meet verifies those).
+Legacy `getLaunchParams()` keeps its existing behavior. Secure transport requires MessageChannel
+and Web Crypto; pending requests are capped at 32. Errors never include credentials.
+
+Secure context uses schemaVersion 2 and platform identity/role/permissions, with no business permissions.
+The approved canonical HTTPS API destination comes exclusively from the authenticated host.
+Plugin backends must verify the opaque grant and compute their own business permissions.
+Secure v1 has no consumers and is not supported; legacy LaunchParams is unchanged.
