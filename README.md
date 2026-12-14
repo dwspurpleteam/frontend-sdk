@@ -1,91 +1,96 @@
-# Frontend Plugin SDK
+# Frontend SDK плагинов
 
-TypeScript SDK для Plugin UI, загруженного внутри iframe. SDK получает контекст запуска из Host Frontend через `window.postMessage` и не выполняет backend-запрос при открытии плагина.
+TypeScript SDK связывает интерфейс плагина в iframe с доверенным host frontend. Он предоставляет legacy launch parameters и secure context v2 с короткоживущим grant для backend плагина. SDK не определяет бизнес-права и не заменяет серверную проверку актуального доступа.
 
-`LaunchParams` — это UI-контекст и не является доказательством личности или авторизации. SDK принимает ответ только от родительского окна, но не проверяет `event.origin` и отправляет запрос с `targetOrigin: '*'`. Параметры нельзя использовать как подтверждение прав пользователя
-
-## API
+## Использование
 
 ```ts
-import { init, type LaunchParams } from '@dwspurpleteam/plugin-frontend-sdk';
+import { init } from '@dwspurpleteam/plugin-frontend-sdk';
 
-const sdk = init({ timeoutMs: 5_000 });
-try {
-  const params: LaunchParams = await sdk.getLaunchParams();
-  console.log(params.call.id, params.user.displayName);
-} finally {
-  sdk.destroy();
-}
+const sdk = init({
+  hostOrigin: 'https://meet.example.org',
+  activationId,
+  pluginId: 'my-plugin',
+  timeoutMs: 5000,
+});
+const context = await sdk.getLaunchContext();
+// Использовать grant только для context.apiBaseUrl; при refresh запросить новый context.
+sdk.destroy();
 ```
 
-`init({ window })` позволяет передать тестовый объект Window. `getLaunchParams()` должен вызываться внутри iframe. `destroy()` удаляет обработчик сообщений и отклоняет незавершённые запросы.
+`hostOrigin` и ожидаемый `pluginId` берутся из доверенной конфигурации, а не произвольного iframe message. `activationId` — ожидаемая текущая активация. Для legacy достаточно `init()` и `getLaunchParams()`.
 
-Полный минимальный пример Plugin UI находится в [examples/basic-usage.ts](examples/basic-usage.ts). Пример вывода информации о текущем пользователе — в [examples/user-info.ts](examples/user-info.ts).
+## Публичный API
 
 ```ts
+type PlatformIdentityKind = 'account' | 'personal-member' | 'session';
+interface PlatformFacts {
+  pluginId: string;
+  activationId: string;
+  roomId: string;
+  runtimeCallId: string;
+  session: { id: string };
+  subjectId: string;
+  identity: { kind: PlatformIdentityKind; identified: boolean };
+  platformRole: string;
+  platformPermissions: Readonly<Record<string, boolean>>;
+}
+interface SecureLaunchContext extends PlatformFacts {
+  schemaVersion: 2;
+  apiBaseUrl: string;
+  accessToken: string;
+  expiresAt: string;
+}
+interface PluginSdkOptions {
+  hostOrigin?: string;
+  activationId?: string;
+  pluginId?: string;
+  timeoutMs?: number;
+  window?: Window;
+}
 interface LaunchParams {
   call: { id: string; name: string };
   user: { id: string; displayName: string; photoUrl?: string; isGuest: boolean };
   session: { id: string };
 }
+interface PluginSdk {
+  getLaunchContext(): Promise<SecureLaunchContext>;
+  getLaunchParams(): Promise<LaunchParams>;
+  destroy(): void;
+}
 ```
 
-Объект `room` намеренно отсутствует: `call.id` — SID комнаты LiveKit, идентифицирующий конкретный звонок. Имя комнаты LiveKit может отличаться от SID.
+`window` предназначен для тестов. `expiresAt` — ISO timestamp; истёкший контекст отклоняется. `roomId` — имя комнаты, `runtimeCallId` и legacy `call.id` — SID конкретного звонка. `session.id` соответствует LiveKit participant identity и может повторяться при reconnect: это не ID отдельного сетевого подключения. `subjectId` ограничен контекстом plugin/call, а не является глобальным профилем.
 
-## Протокол postMessage
+Также экспортируются `PluginSdkError`, типы сообщений, `SECURE_LAUNCH_MESSAGE_TYPES`, `parseSecureLaunchContext`, `parsePluginApiBaseUrl`, `parseGetLaunchContextMessage`, `parseLaunchContextResponseMessage`. Parsers проверяют форму, версию и correlation; не удостоверяют grant или права. Канонические типы: [src/types.ts](src/types.ts).
 
-Каждый вызов `getLaunchParams()` создаёт requestId и отправляет в `window.parent` следующее сообщение с `targetOrigin: '*'`:
+## Secure transport и refresh
 
-```ts
-{ type: 'PluginGetLaunchParams', requestId }
-```
+Каждый `getLaunchContext()` запрашивает свежий grant; SDK не кеширует токен и не делает backend HTTP-запросов. `apiBaseUrl` поступает от доверенного host и проверяется как канонический HTTPS URL без userinfo/query/fragment. Первый контекст закрепляет plugin/activation/room/call/session/subject/API base; смена binding требует нового экземпляра. Role/permissions могут обновляться. Разные плагины могут использовать разные prefixes одного origin; SDK не содержит каталог API allowlists.
 
-Host отвечает с тем же requestId:
+`PluginGetLaunchContext` передаёт `schemaVersion:2`, независимые random 256-bit `requestId`/`nonce`, `activationId` и при наличии host meta — `documentNonce`. На каждый запрос создаётся MessageChannel, порт передаётся только точному parent HTTPS origin. Ответ/error принимается только на порту с совпадающими version/requestId/nonce. Credentials не передаются window reply с wildcard. Требуются Web Crypto и MessageChannel; максимум 32 pending requests, timeout по умолчанию 5 с. Успех, ошибка, timeout и `destroy()` освобождают ports/timers/pending state.
 
-```ts
-{ type: 'PluginGetLaunchParamsResult', requestId, data: launchParams }
-// или
-{ type: 'PluginGetLaunchParamsError', requestId,
-  error: { code: 'LAUNCH_CONTEXT_NOT_READY' | 'INVALID_REQUEST', message: string } }
-```
+Host устанавливает `plugin-document-nonce` в проверенный зарегистрированный документ. Только `event.source` и `origin:null` не удостоверяют документ после navigation, поскольку WindowProxy сохраняется. Модель загрузки без redirects, document proof, sandbox и серверные contracts описаны в [Meet](https://github.com/dwspurpleteam/openvidu-meet/blob/feature/42/quiz-host-backend/docs/plugin-integration.md). Registered HTML и script dependencies доверены поставке: SDK не защищает от уже вредоносного зарегистрированного кода.
 
-Неизвестные, некорректные сообщения и сообщения с чужим requestId игнорируются. Успешный payload проверяется во время выполнения: обязательные идентификаторы и имена — непустые строки, `isGuest` — boolean, а переданный `photoUrl` — непустая строка.
+Backend обязан проверить grant через платформу, bindings и текущий доступ, затем применить собственную бизнес-политику. Нельзя логировать grant, помещать его в URL, пересылать на redirect или передавать основной room-member token в iframe. После смены role/permissions потребитель очищает privileged projections и обновляет соединения. Secure v1 не поддерживается, negotiation/fallback на legacy credential path нет.
 
-## Ошибки
+## Legacy и ошибки
 
-`PluginSdkError` содержит `code`: `INVALID_OPTIONS`, `HOST_RESPONSE_TIMEOUT`, `HOST_ERROR`, `INVALID_RESPONSE` или `SDK_DESTROYED`. Для ошибки Host также сохраняются `hostCode` и `hostMessage`. Тайм-аут по умолчанию — 5000 мс; `timeoutMs` должен быть конечным положительным числом.
+`getLaunchParams()` сохраняет протокол `PluginGetLaunchParams` → `PluginGetLaunchParamsResult`/`PluginGetLaunchParamsError` с тем же requestId, parent source check и runtime validation. Legacy wildcard payload не содержит авторизационного доказательства; `LaunchParams.user` нельзя использовать как доверенный principal бизнес-операций. Новые secure options legacy потребителям не требуются.
 
-## Требования к Host Frontend и платформе
+`PluginSdkError.code`: `INVALID_OPTIONS`, `UNSUPPORTED_HOST`, `HOST_RESPONSE_TIMEOUT`, `HOST_ERROR`, `INVALID_RESPONSE`, `SDK_DESTROYED`; для host error есть `hostCode`/`hostMessage`. Ошибки не включают credentials. `timeoutMs` — конечное положительное число. Отсутствующий/несовместимый host приводит к отказу, а не непроверенному контексту.
 
-Этот пакет реализует только сторону Plugin UI. Host Frontend должен хранить контекст текущего звонка, отвечать на каждый запрос с тем же requestId, возвращать `LAUNCH_CONTEXT_NOT_READY`, если контекст ещё недоступен, и очищать его при выходе из звонка. В MVP ответы должны отправляться с `targetOrigin: '*'`.
-
-Host получает `call.id` как SID комнаты после подключения к LiveKit; `session.id` соответствует `participant.identity`. Интеграция Host/Backend/LiveKit является внешней зависимостью SDK и здесь не реализуется. Сейчас identity может повторяться при повторном подключении одного участника, поэтому не следует считать `session.id` уникальным идентификатором каждого подключения.
-
-## Разработка
+## Сборка и тестирование
 
 ```sh
-npm install
-npm run build -- --sdk-version=0.1.0
+npm ci
+npm run check
 npm test
+npm run build -- --sdk-version=0.1.0
 ```
 
-Аргумент `--sdk-version` обязателен для сборки. При публикации CI формирует имя пакета из имени ветки и версии SDK, а к версии добавляет номер запуска и попытки, например `0.1.0-build.42.1`
-# Secure launch context
+Используются TypeScript и Node test runner; CI использует Node 22. `npm test` сначала собирает пакет и выполняет 21 test case: legacy compatibility, payload validation, два pluginId и разные API prefixes, binding mismatch/expiry, origin/source/correlation, timeout/pending limit, refresh/destroy/cleanup. Window/MessageChannel моделируются: это unit tests, а не настоящий browser E2E.
 
-Configure `init({ hostOrigin: 'https://trusted-host.example', activationId, pluginId: 'my-plugin' })`, then call
-`getLaunchContext()` for a fresh grant on each launch/refresh. No grant is cached by the SDK.
-An instance retains its first plugin/activation/room/call/session/subject/API-destination binding and rejects changed or expired contexts.
-The host origin must come from deployment configuration, never an iframe message. Requests
-transfer a new MessagePort only to parent with exact HTTPS targetOrigin. Window replies are
-ignored; ports/timers/pending calls are disposed after success, error, timeout or destroy.
-Unsupported/silent hosts fail closed, without falling back to the legacy credential path.
+Для source `c05d5f44d7a03be8b3e7bfe707dcab94a580537e` подтверждены успешные [push CI 48840435618](https://github.com/dwspurpleteam/frontend-sdk/actions/runs/48840435618) и [PR CI 48840449608](https://github.com/dwspurpleteam/frontend-sdk/actions/runs/48840449608). Реальный transport/host, navigation и второй pluginId проверены [platform harness Quiz](https://github.com/dwspurpleteam/plugins/blob/feature/42/plugin-quiz-backend/plugin-quiz/docs/testing.md). Line/branch coverage инструментально не измерялись.
 
-Pure runtime parsers and message/payload types remain public exports. They check structure,
-version and correlation, not grant authenticity or current permissions (Meet verifies those).
-Legacy `getLaunchParams()` keeps its existing behavior. Secure transport requires MessageChannel
-and Web Crypto; pending requests are capped at 32. Errors never include credentials.
-
-Secure context uses schemaVersion 2 and platform identity/role/permissions, with no business permissions.
-The approved canonical HTTPS API destination comes exclusively from the authenticated host.
-Plugin backends must verify the opaque grant and compute their own business permissions.
-Secure v1 has no consumers and is not supported; legacy LaunchParams is unchanged.
+`--sdk-version` обязателен для сборки. Publish pipeline задаёт `--package-name` и уникальную версию по branch/run/attempt; опубликованные номера не переиспользуются. Проверенный общий артефакт Meet/Quiz: `@dwspurpleteam/plugin-frontend-sdk-feature-42-secure-launch-contract-0.1.0@0.1.0-build.27.1`, SHA-256 tarball `150affbd831c73328ac09fbecf295d0e26e2b47c283025e6318881d3551e3db9`. Пакет остаётся универсальным, без бизнес-правил отдельных плагинов.
