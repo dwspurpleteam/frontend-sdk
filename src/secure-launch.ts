@@ -45,21 +45,33 @@ const invalid = (): never => {
   throw new PluginSdkError('INVALID_RESPONSE', 'Invalid secure launch contract');
 };
 
-function record(value: unknown, required: string[], optional: string[] = []): Record<string, unknown> {
+function record(
+  value: unknown,
+  required: string[],
+  optional: string[] = []
+): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return invalid();
   const keys = Object.keys(value);
-  if (required.some(key => !Object.hasOwn(value, key)) ||
-      keys.some(key => !required.includes(key) && !optional.includes(key))) return invalid();
+  if (
+    required.some(key => !Object.hasOwn(value, key)) ||
+    keys.some(key => !required.includes(key) && !optional.includes(key))
+  )
+    return invalid();
   return value as Record<string, unknown>;
 }
 
 function text(value: unknown): string {
-  if (typeof value !== 'string' || [...value].length < 1 || [...value].length > 256) return invalid();
+  if (typeof value !== 'string' || [...value].length < 1 || [...value].length > 256)
+    return invalid();
   return value;
 }
 
 function uuid(value: unknown): string {
-  if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return invalid();
+  if (
+    typeof value !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  )
+    return invalid();
   return value;
 }
 
@@ -70,35 +82,71 @@ function randomId(value: unknown): string {
 
 function timestamp(value: unknown): string {
   if (typeof value !== 'string') return invalid();
-  const match = /^(\d{4})-(\d{2})-(\d{2})[Tt](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})[Tt](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(
+      value
+    );
   if (!match || !Number.isFinite(Date.parse(value))) return invalid();
   const [, year, month, day] = match;
   const y = Number(year);
   const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][Number(month) - 1];
-  if (Number(month) < 1 || Number(month) > 12 || Number(day) < 1 || Number(day) > days) return invalid();
+  if (Number(month) < 1 || Number(month) > 12 || Number(day) < 1 || Number(day) > days)
+    return invalid();
   return value;
 }
 
 /** Validates shape/binding, not token authenticity, current permissions or expiry against a clock. */
 export function parseSecureLaunchContext(value: unknown): SecureLaunchContext {
-  const data = record(value, ['schemaVersion', 'pluginId', 'activationId', 'roomId', 'runtimeCallId',
-    'session', 'subjectId', 'identity', 'platformRole', 'platformPermissions', 'apiBaseUrl', 'accessToken', 'expiresAt']);
+  const data = record(value, ['schemaVersion',
+    'pluginId',
+    'activationId',
+    'roomId',
+    'runtimeCallId',
+    'session',
+    'subjectId',
+    'identity',
+    'platformRole',
+    'platformPermissions',
+    'apiBaseUrl',
+    'accessToken',
+    'expiresAt']);
   if (data.schemaVersion !== 2) return invalid();
   const session = record(data.session, ['id']);
   const identity = record(data.identity, ['kind', 'identified']);
   const kind = identity.kind;
-  if ((kind !== 'account' && kind !== 'personal-member' && kind !== 'session') ||
-      identity.identified !== (kind !== 'session')) return invalid();
-  if (typeof data.platformPermissions !== 'object' || data.platformPermissions === null || Array.isArray(data.platformPermissions)) return invalid();
+  if (
+    (kind !== 'account' && kind !== 'personal-member' && kind !== 'session') ||
+    identity.identified !== (kind !== 'session')
+  )
+    return invalid();
+  if (
+    typeof data.platformPermissions !== 'object' ||
+    data.platformPermissions === null ||
+    Array.isArray(data.platformPermissions)
+  )
+    return invalid();
   const entries = Object.entries(data.platformPermissions);
-  if (entries.length > 64 || entries.some(([key, value]) => !/^[a-zA-Z][a-zA-Z0-9]{0,63}$/.test(key) || typeof value !== 'boolean')) return invalid();
+  if (
+    entries.length > 64 ||
+    entries.some(
+      ([key, value]) => !/^[a-zA-Z][a-zA-Z0-9]{0,63}$/.test(key) || typeof value !== 'boolean')
+  )
+    return invalid();
   return {
-    schemaVersion: 2, pluginId: text(data.pluginId), activationId: uuid(data.activationId),
-    roomId: text(data.roomId), runtimeCallId: text(data.runtimeCallId), session: { id: text(session.id) },
-    subjectId: text(data.subjectId), identity: { kind, identified: identity.identified as boolean },
-    platformRole: text(data.platformRole), platformPermissions: Object.fromEntries(entries) as Record<string, boolean>,
-    apiBaseUrl: parsePluginApiBaseUrl(data.apiBaseUrl), accessToken: randomId(data.accessToken), expiresAt: timestamp(data.expiresAt),
+    schemaVersion: 2,
+    pluginId: text(data.pluginId),
+    activationId: uuid(data.activationId),
+    roomId: text(data.roomId),
+    runtimeCallId: text(data.runtimeCallId),
+    session: { id: text(session.id) },
+    subjectId: text(data.subjectId),
+    identity: { kind, identified: identity.identified as boolean },
+    platformRole: text(data.platformRole),
+    platformPermissions: Object.fromEntries(entries) as Record<string, boolean>,
+    apiBaseUrl: parsePluginApiBaseUrl(data.apiBaseUrl),
+    accessToken: randomId(data.accessToken),
+    expiresAt: timestamp(data.expiresAt),
   };
 }
 
@@ -107,39 +155,83 @@ export function parsePluginApiBaseUrl(value: unknown): string {
   if (typeof value !== 'string' || value.length > 2048 || /[\\%\s]/.test(value)) return invalid();
   try {
     const url = new URL(value);
-    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
-        url.href !== value || value.endsWith('/')) return invalid();
+    if (
+      url.protocol !== 'https:' ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      url.href !== value ||
+      value.endsWith('/')
+    )
+      return invalid();
     return value;
-  } catch { return invalid(); }
+  } catch {
+    return invalid();
+  }
 }
 
 export function parseGetLaunchContextMessage(value: unknown): GetLaunchContextMessage {
-  const message = record(value, ['type', 'schemaVersion', 'requestId', 'nonce', 'activationId'], ['documentNonce']);
-  if (message.type !== SECURE_LAUNCH_MESSAGE_TYPES.request || message.schemaVersion !== 2) return invalid();
-  return { type: message.type, schemaVersion: 2, requestId: randomId(message.requestId),
-    nonce: randomId(message.nonce), activationId: uuid(message.activationId),
-    ...(message.documentNonce === undefined ? {} : { documentNonce: randomId(message.documentNonce) }) };
+  const message = record(
+    value,
+    ['type', 'schemaVersion', 'requestId', 'nonce', 'activationId'],
+    ['documentNonce']
+  );
+  if (message.type !== SECURE_LAUNCH_MESSAGE_TYPES.request || message.schemaVersion !== 2)
+    return invalid();
+  return {
+    type: message.type,
+    schemaVersion: 2,
+    requestId: randomId(message.requestId),
+    nonce: randomId(message.nonce),
+    activationId: uuid(message.activationId),
+    ...(message.documentNonce === undefined
+      ? {}
+      : { documentNonce: randomId(message.documentNonce) })
+  };
 }
 
 /** Correlation is mandatory. Source/origin/MessagePort trust must be checked by the future transport. */
 export function parseLaunchContextResponseMessage(
-  value: unknown, expectedRequest: GetLaunchContextMessage,
+  value: unknown,
+  expectedRequest: GetLaunchContextMessage,
 ): LaunchContextResponseMessage {
   const expected = parseGetLaunchContextMessage(expectedRequest);
   const header = record(value, ['type', 'schemaVersion', 'requestId', 'nonce'], ['data', 'error']);
-  if (header.schemaVersion !== 2 || randomId(header.requestId) !== expected.requestId ||
-      randomId(header.nonce) !== expected.nonce) return invalid();
+  if (
+    header.schemaVersion !== 2 ||
+    randomId(header.requestId) !== expected.requestId ||
+    randomId(header.nonce) !== expected.nonce
+  )
+    return invalid();
   if (header.type === SECURE_LAUNCH_MESSAGE_TYPES.result) {
     const message = record(value, ['type', 'schemaVersion', 'requestId', 'nonce', 'data']);
     const data = parseSecureLaunchContext(message.data);
     if (data.activationId.toLowerCase() !== expected.activationId.toLowerCase()) return invalid();
-    return { type: header.type, schemaVersion: 2, requestId: expected.requestId, nonce: expected.nonce, data };
+    return {
+      type: header.type,
+      schemaVersion: 2,
+      requestId: expected.requestId,
+      nonce: expected.nonce,
+      data
+    };
   }
   if (header.type !== SECURE_LAUNCH_MESSAGE_TYPES.error) return invalid();
   const message = record(value, ['type', 'schemaVersion', 'requestId', 'nonce', 'error']);
   const error = record(message.error, ['code']);
   const code = error.code;
-  if (code !== 'INVALID_REQUEST' && code !== 'CONTEXT_NOT_READY' && code !== 'UNSUPPORTED_PROTOCOL' &&
-      code !== 'ACCESS_DENIED' && code !== 'HOST_UNAVAILABLE') return invalid();
-  return { type: header.type, schemaVersion: 2, requestId: expected.requestId, nonce: expected.nonce, error: { code } };
+  if (
+    code !== 'INVALID_REQUEST' &&
+    code !== 'CONTEXT_NOT_READY' &&
+    code !== 'UNSUPPORTED_PROTOCOL' &&
+    code !== 'ACCESS_DENIED' &&
+    code !== 'HOST_UNAVAILABLE')
+    return invalid();
+  return {
+    type: header.type,
+    schemaVersion: 2,
+    requestId: expected.requestId,
+    nonce: expected.nonce,
+    error: { code }
+  };
 }
