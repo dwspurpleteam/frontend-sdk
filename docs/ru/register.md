@@ -1,5 +1,7 @@
 # Подключить плагин к звонку
 
+[Содержание](../../README.ru.md) · [English](../en/register.md)
+
 Плагин Join Log показывает имя пользователя и получает события входа. Для него нужны страница в браузере и сервер. Реестр хранит адреса и права плагина. Код разместите на своем сервере до публикации
 
 ## 1. Подготовьте три адреса
@@ -30,6 +32,8 @@
 }
 ```
 
+Сравните свой файл с [манифестом attendance](https://github.com/dwspurpleteam/plugins/blob/main/plugin-attendance/manifests/plugin-attendance-1.0.2-manifest-1.1.json)
+
 Используйте публичные адреса HTTPS. Реестр отклоняет localhost и частные IP для сервера. Опубликованную версию изменить нельзя. Для исправления увеличьте `plugin-version`, например до `1.0.1`. Поле `manifest-version` задает формат документа
 
 Для автоматизации используйте [API реестра](https://github.com/dwspurpleteam/plugin-registry#http-api). На `https://calls.vareonix.cc` отправьте `POST /v1/plugins` с полями `id`, `name`, `description`, затем `POST /v1/plugins/{id}/versions` с полным манифестом. Оба запроса принимают JSON
@@ -42,6 +46,6 @@
 
 Если версии нет в списке, проверьте `GET /v1/plugins/{id}/versions/{version}/manifest`. Если запуск завис, проверьте ответы health и control. Если окно пустое, проверьте адрес страницы и запреты на встраивание в консоли браузера
 
-[Пример рабочего манифеста attendance](https://github.com/dwspurpleteam/plugins/blob/main/plugin-attendance/manifests/plugin-attendance-1.0.2-manifest-1.1.json)
+---
 
-[Содержание](../../README.ru.md)
+[Быстрый старт](start.md) · **Регистрация** · [Справочник](reference.md)

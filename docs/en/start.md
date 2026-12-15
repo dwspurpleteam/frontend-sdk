@@ -1,5 +1,7 @@
 # Display the participant's name
 
+[Contents](../../README.en.md) · [Русский](../ru/start.md)
+
 Meet opens your page in an iframe. The SDK asks the parent window for the current call and user. This example assumes a TypeScript project with a bundler such as Vite
 
 ## Install the package
@@ -46,6 +48,6 @@ Build the app and serve it over HTTPS. Put the page URL in `frontend.url-web`. C
 
 Meet allows scripts and downloads in the iframe. Its sandbox omits `allow-same-origin`, which affects browser storage and CORS. Keep `activationSecret` on your server. Authorize requests independently of the SDK data
 
-[Register the plugin](register.md) · [Diagnose errors](reference.md)
+---
 
-[Contents](../../README.en.md)
+**Quick start** · [Registration](register.md) · [Reference](reference.md)

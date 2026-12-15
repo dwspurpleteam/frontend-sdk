@@ -1,5 +1,7 @@
 # Call context and errors
 
+[Contents](../../README.en.md) · [Русский](../ru/reference.md)
+
 `init({ timeoutMs: 5000 })` creates a client. Tests can pass a custom `window`. Each `getLaunchParams()` returns a new `Promise<LaunchParams>`. Call `destroy()` in `finally` for one request or on component unmount for repeated requests. It removes the listener and rejects pending requests
 
 ## LaunchParams
@@ -28,4 +30,6 @@ The SDK sends the first message to the parent. The parent replies with the secon
 
 This build checks `event.source === window.parent` but does not check `origin`. It sends with `targetOrigin: '*'` and ignores unrelated IDs and unknown messages. Use the data for display only. It cannot prove identity
 
-[Contents](../../README.en.md)
+---
+
+[Quick start](start.md) · [Registration](register.md) · **Reference**

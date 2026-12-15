@@ -1,5 +1,7 @@
 # Connect a plugin to a call
 
+[Contents](../../README.en.md) · [Русский](../ru/register.md)
+
 Join Log displays the current user's name and receives join events. It needs a web page and a server. The registry stores the addresses and permissions. Deploy your code before publishing
 
 ## 1. Prepare three endpoints
@@ -30,6 +32,8 @@ Paste the manifest into the JSON editor. Replace the ID and all three URLs. Matc
 }
 ```
 
+Compare your file with the [attendance manifest](https://github.com/dwspurpleteam/plugins/blob/main/plugin-attendance/manifests/plugin-attendance-1.0.2-manifest-1.1.json)
+
 Use public HTTPS endpoints. The registry rejects localhost and private IP addresses for server endpoints. Published versions are immutable. For a correction increase `plugin-version` to a new value such as `1.0.1`. Keep `manifest-version` at the supported schema version
 
 To automate publication use the [registry API](https://github.com/dwspurpleteam/plugin-registry#http-api) at `https://calls.vareonix.cc`. Send `POST /v1/plugins` with `id`, `name` and `description`, then `POST /v1/plugins/{id}/versions` with the full manifest. Both requests take JSON
@@ -42,6 +46,6 @@ To automate publication use the [registry API](https://github.com/dwspurpleteam/
 
 If the version is missing, check `GET /v1/plugins/{id}/versions/{version}/manifest`. If activation stalls, inspect the health and control responses. For a blank window, check the page URL and browser console for framing errors
 
-[Attendance manifest](https://github.com/dwspurpleteam/plugins/blob/main/plugin-attendance/manifests/plugin-attendance-1.0.2-manifest-1.1.json)
+---
 
-[Contents](../../README.en.md)
+[Quick start](start.md) · **Registration** · [Reference](reference.md)
