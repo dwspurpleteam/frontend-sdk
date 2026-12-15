@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -34,7 +35,7 @@ jobs:
   publish:
     name: Публикация npm-пакета
     needs: build-and-test
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,10 +57,7 @@ jobs:
       - name: Подготовить пакет
         run: |
           SDK_VERSION="$(node -p "JSON.parse(require('fs').readFileSync('package.json')).version")"
-          BRANCH_NAME="$(printf '%s' "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's#[^a-z0-9._-]#-#g')"
-          PACKAGE_NAME="@dwspurpleteam/plugin-frontend-sdk-${BRANCH_NAME}-${SDK_VERSION}"
-          BUILD_VERSION="${SDK_VERSION}-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
-          npm run build -- --sdk-version="$BUILD_VERSION" --package-name="$PACKAGE_NAME"
+          npm run build -- --sdk-version="$SDK_VERSION"
 
       - name: Опубликовать пакет
         run: npm publish ./dist
