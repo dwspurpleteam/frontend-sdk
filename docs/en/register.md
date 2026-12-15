@@ -4,13 +4,13 @@
 
 Join Log displays the current user's name and receives join events. It needs a web page and a server. The registry stores the addresses and permissions. Deploy your code before publishing
 
-## 1. Prepare three endpoints
+## Prepare three endpoints
 
 * Meet loads `frontend.url-web` in an iframe. Allow `https://calls.vareonix.cc` in the page's `frame-ancestors` policy
 * Return HTTP 200 for GET requests to `backend.health-url` without a redirect
 * Handle POST requests from Plugin Manager at `backend.control-url` on start and stop. Return a 2xx response after handling each request
 
-## 2. Create the catalog entry and publish a version
+## Create the catalog entry and publish a version
 
 Open the [registry](https://calls.vareonix.cc/plugins) and select “Создать плагин” (Create plugin). Choose a unique ID in place of `join-log`. Enter `Join Log` as the name and `Shows who joined` as the description. Save the entry. For an existing plugin select “Добавить версию” (Add version)
 
@@ -38,11 +38,11 @@ Use public HTTPS endpoints. The registry rejects localhost and private IP addres
 
 To automate publication use the [registry API](https://github.com/dwspurpleteam/plugin-registry#http-api) at `https://calls.vareonix.cc`. Send `POST /v1/plugins` with `id`, `name` and `description`, then `POST /v1/plugins/{id}/versions` with the full manifest. Both requests take JSON
 
-## 3. Try it in Meet
+## Try it in Meet
 
-1. Join a [Meet](https://calls.vareonix.cc/meet/) call as a moderator. Open the plugins panel, select Join Log and its version, review permissions and activate it
-2. Wait for `ACTIVE`. Open the plugin window and check your name. Invite a second participant. The server should receive `participant.joined`
-3. Disconnect the plugin in the panel. Check that the server received `deactivate` and closed the subscription. Closing the window alone does not confirm shutdown
+* Join a [Meet](https://calls.vareonix.cc/meet/) call as a moderator. Open the plugins panel, select Join Log and its version, review permissions and activate it
+* Wait for `ACTIVE`. Open the plugin window and check your name. Invite a second participant. The server should receive `participant.joined`
+* Disconnect the plugin in the panel. Check that the server received `deactivate` and closed the subscription. Closing the window alone does not confirm shutdown
 
 If the version is missing, check `GET /v1/plugins/{id}/versions/{version}/manifest`. If activation stalls, inspect the health and control responses. For a blank window, check the page URL and browser console for framing errors
 

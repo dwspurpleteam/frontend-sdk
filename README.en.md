@@ -4,9 +4,9 @@
 
 Start with the participant's name. Publish the page together with the plugin server endpoints
 
-1. [Install the SDK and display a name](docs/en/start.md)
-2. [Register the plugin and launch it in Meet](docs/en/register.md)
-3. [Look up LaunchParams, messages and errors](docs/en/reference.md)
+* [Install the SDK and display a name](docs/en/start.md)
+* [Register the plugin and launch it in Meet](docs/en/register.md)
+* [Look up LaunchParams, messages and errors](docs/en/reference.md)
 
 ## Examples and source
 
