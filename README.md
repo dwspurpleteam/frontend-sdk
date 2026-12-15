@@ -86,7 +86,7 @@ Backend обязан проверить grant через платформу, bin
 npm ci
 npm run check
 npm test
-npm run build -- --sdk-version=0.1.0
+npm run build -- --sdk-version=0.2.0
 ```
 
 Используются TypeScript и Node test runner; CI использует Node 22. `npm test` сначала собирает пакет и выполняет 21 test case: legacy compatibility, payload validation, два pluginId и разные API prefixes, binding mismatch/expiry, origin/source/correlation, timeout/pending limit, refresh/destroy/cleanup. Window/MessageChannel моделируются: это unit tests, а не настоящий browser E2E.
