@@ -1,6 +1,6 @@
 {
   "name": "@dwspurpleteam/plugin-frontend-sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Браузерный SDK для frontend-плагинов внутри iframe",
   "license": "UNLICENSED",
   "type": "module",
@@ -15,7 +15,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "npm run build -- --sdk-version=0.1.0 && node --test dist/test/*.test.js",
+    "test": "npm run build -- --sdk-version=0.2.0 && node --test dist/test/*.test.js",
     "check": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {

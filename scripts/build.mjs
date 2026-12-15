@@ -13,7 +13,7 @@ const packageName = args.find((arg) => arg.startsWith('--package-name='))?.split
   ?? process.env.PACKAGE_NAME;
 
 if (!sdkVersion) {
-  console.error('SDK version is required: npm run build -- --sdk-version=0.1.0');
+  console.error('SDK version is required: npm run build -- --sdk-version=0.2.0');
   process.exit(1);
 }
 
@@ -42,7 +42,7 @@ const publishedPackage = {
 };
 
 await new Promise((resolvePromise, reject) => {
-  const compiler = spawn('tsc', ['-p', 'tsconfig.json'], { cwd: projectDir, stdio: 'inherit' });
+  const compiler = spawn(process.execPath, [resolve(projectDir, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json'], { cwd: projectDir, stdio: 'inherit' });
   compiler.on('error', reject);
   compiler.on('close', (code) => code === 0 ? resolvePromise() : reject(new Error(`tsc exited with ${code}`)));
 });
