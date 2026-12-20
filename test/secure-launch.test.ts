@@ -9,7 +9,7 @@ import {
   type SecureLaunchContext,
   type GetLaunchContextMessage,
 } from '../src/index.js';
-import { isHostResponseMessage } from '../src/messages.js';
+import { validParams } from './helpers.js';
 
 const activationId = '799f032c-0260-4b80-b9ad-7b05ab39a2cb';
 const context: SecureLaunchContext = {
@@ -39,7 +39,7 @@ const result = {
   schemaVersion: 2,
   requestId: request.requestId,
   nonce: request.nonce,
-  data: context
+  data: { ...validParams, ...context, call: { id: context.runtimeCallId, name: "test" } }
 };
 const error = {
   type: SECURE_LAUNCH_MESSAGE_TYPES.error,
@@ -124,7 +124,7 @@ test('secure request and correlated result/error envelopes validate through publ
     { schemaVersion: 0 },
     { nonce: 'short' },
     { requestId: '' },
-    { type: 'PluginGetLaunchParams' },
+    { type: 'unknown' },
     { activationId: 'foreign' },
     { extra: 'secret' }
   ]) {
@@ -156,13 +156,8 @@ test('rejects mismatched correlation/version/activation, mixed envelopes and uns
     invalid(() => parseLaunchContextResponseMessage(value, request));
 });
 
-test('legacy transport does not recognize secure envelopes or receive credentials via the new parsers', () => {
-  assert.equal(isHostResponseMessage(result), false);
-  assert.equal(isHostResponseMessage(error), false);
-  invalid(() =>
-    parseLaunchContextResponseMessage(
-      { type: 'PluginGetLaunchParamsResult', requestId: request.requestId, data: context },
-      request
-    )
-  );
+test('rejects a response with conflicting call identifiers', () => {
+  invalid(() => parseLaunchContextResponseMessage({
+    ...result, data: { ...result.data, call: validParams.call }
+  }, request));
 });

@@ -1,6 +1,6 @@
 export { init } from './sdk.js';
 export { PluginSdkError } from './types.js';
-export type { LaunchParams, PluginSdk, PluginSdkErrorCode, PluginSdkOptions } from './types.js';
+export type { SecureLaunchParams, SecureOptions, LaunchParams, PluginSdk, PluginSdkErrorCode, PluginSdkOptions } from './types.js';
 export type { SecureLaunchContext, PlatformFacts, PlatformIdentityKind } from './types.js';
 export {
   SECURE_LAUNCH_MESSAGE_TYPES,

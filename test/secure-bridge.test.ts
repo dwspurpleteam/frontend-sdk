@@ -22,7 +22,7 @@ function setup(origin = 'https://host.example', timeoutMs = 100) {
   const reply = (index = 0, patch: Partial<SecureLaunchContext> = {}) => {
     const { request, port } = sent[index];
     port.postMessage({
-      type: 'PluginGetLaunchContextResult',
+      type: 'PluginGetLaunchParamsResult',
       schemaVersion: 2,
       requestId: request.requestId,
       nonce: request.nonce,
@@ -31,6 +31,8 @@ function setup(origin = 'https://host.example', timeoutMs = 100) {
         activationId,
         roomId: 'room',
         runtimeCallId: 'RM_call',
+        call: { id: 'RM_call', name: 'Weekly' },
+        user: { id: 'member', displayName: 'Ada', isGuest: false },
         subjectId: 'subject',
         pluginId: 'probe',
         session: { id: 'participant' },
@@ -56,10 +58,10 @@ const code = (expected: string) => (error: unknown) =>
 test('secure launch/refresh uses independent random correlations, exact origin and dedicated ports', async () => {
   const s = setup();
   try {
-    const first = s.sdk.getLaunchContext();
+    const first = s.sdk.getLaunchParams();
     s.reply();
     assert.equal((await first).runtimeCallId, 'RM_call');
-    const second = s.sdk.getLaunchContext();
+    const second = s.sdk.getLaunchParams();
     s.reply(1, { accessToken: 'b'.repeat(43) });
     assert.equal((await second).accessToken, 'b'.repeat(43));
     assert.equal(s.sent[0].origin, 'https://host.example');
@@ -75,18 +77,18 @@ test('secure launch/refresh uses independent random correlations, exact origin a
 test('window replies from parent or foreign windows are ignored, including valid-looking replay', async () => {
   const s = setup();
   try {
-    const result = s.sdk.getLaunchContext();
+    const result = s.sdk.getLaunchParams();
     let resolved = false;
     void result.then(() => {
       resolved = true;
     });
     s.window.respond(
-      { type: 'PluginGetLaunchContextResult', ...s.sent[0].request },
+      { type: 'PluginGetLaunchParamsResult', ...s.sent[0].request },
       'https://evil.example',
       {}
     );
     s.window.respond({
-      type: 'PluginGetLaunchContextResult',
+      type: 'PluginGetLaunchParamsResult',
       requestId: s.sent[0].request.requestId,
       nonce: s.sent[0].request.nonce
     });
@@ -108,10 +110,10 @@ test('rejects nonce/request/version/activation mismatch and stale context withou
   ]) {
     const s = setup();
     try {
-      const result = s.sdk.getLaunchContext();
+      const result = s.sdk.getLaunchParams();
       s.sent[0].port.postMessage({
         ...s.sent[0].request,
-        type: 'PluginGetLaunchContextResult',
+        type: 'PluginGetLaunchParamsResult',
         ...patch
       });
       await assert.rejects(result, code('INVALID_RESPONSE'));
@@ -126,7 +128,7 @@ test('rejects nonce/request/version/activation mismatch and stale context withou
   ]) {
     const s = setup();
     try {
-      const result = s.sdk.getLaunchContext();
+      const result = s.sdk.getLaunchParams();
       s.reply(0, patch as unknown as Partial<SecureLaunchContext>);
       await assert.rejects(result, code('INVALID_RESPONSE'));
     }
@@ -147,10 +149,10 @@ test('refresh rejects changes to plugin, destination, session, room, call and su
   ]) {
     const s = setup();
     try {
-      const first = s.sdk.getLaunchContext();
+      const first = s.sdk.getLaunchParams();
       s.reply();
       await first;
-      const second = s.sdk.getLaunchContext();
+      const second = s.sdk.getLaunchParams();
       s.reply(1, patch);
       await assert.rejects(second, code('INVALID_RESPONSE'));
     } finally {
@@ -162,7 +164,7 @@ test('refresh rejects changes to plugin, destination, session, room, call and su
 test('expected pluginId rejects a foreign first context', async () => {
   const s = setup();
   try {
-    const first = s.sdk.getLaunchContext();
+    const first = s.sdk.getLaunchParams();
     s.reply(0, { pluginId: 'foreign' });
     await assert.rejects(first, code('INVALID_RESPONSE'));
   }
@@ -179,7 +181,7 @@ test('timeout, host errors, invalid configured origins and destroy fail closed',
     'https://user@host.example']) {
     const s = setup(origin);
     try {
-      await assert.rejects(s.sdk.getLaunchContext(), code('INVALID_OPTIONS'));
+      await assert.rejects(s.sdk.getLaunchParams(), code('INVALID_OPTIONS'));
       assert.equal(s.sent.length, 0);
     }
     finally {
@@ -188,22 +190,22 @@ test('timeout, host errors, invalid configured origins and destroy fail closed',
   }
   const s = setup('https://host.example', 15);
   try {
-    await assert.rejects(s.sdk.getLaunchContext(), code('HOST_RESPONSE_TIMEOUT'));
-    const denied = s.sdk.getLaunchContext();
+    await assert.rejects(s.sdk.getLaunchParams(), code('HOST_RESPONSE_TIMEOUT'));
+    const denied = s.sdk.getLaunchParams();
     const item = s.sent[1];
     item.port.postMessage({
-      type: 'PluginGetLaunchContextError',
+      type: 'PluginGetLaunchParamsError',
       schemaVersion: 2,
       requestId: item.request.requestId,
       nonce: item.request.nonce,
       error: { code: 'ACCESS_DENIED' }
     });
     await assert.rejects(denied, code('HOST_ERROR'));
-    const pending = s.sdk.getLaunchContext();
+    const pending = s.sdk.getLaunchParams();
     s.sdk.destroy();
     s.reply(2);
     await assert.rejects(pending, code('SDK_DESTROYED'));
-    await assert.rejects(s.sdk.getLaunchContext(), code('SDK_DESTROYED'));
+    await assert.rejects(s.sdk.getLaunchParams(), code('SDK_DESTROYED'));
     s.sdk.destroy();
   } finally {
     s.cleanup();
@@ -216,7 +218,7 @@ test('carries document proof from host-installed metadata without changing corre
     document: { querySelector: () => ({ getAttribute: () => 'z'.repeat(43) }) }
   });
   try {
-    const first = s.sdk.getLaunchContext();
+    const first = s.sdk.getLaunchParams();
     assert.equal(s.sent[0].request.documentNonce, 'z'.repeat(43));
     assert.notEqual(s.sent[0].request.nonce, 'z'.repeat(43));
     s.reply();

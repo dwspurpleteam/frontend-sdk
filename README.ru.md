@@ -19,7 +19,7 @@
 
 ```sh
 npm ci
-npm run build -- --sdk-version=0.1.0
+npm run build -- --sdk-version=0.2.0
 npm test
 ```
 

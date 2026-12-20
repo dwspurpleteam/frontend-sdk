@@ -16,7 +16,7 @@ Add these lines to the project's `.npmrc`. Set `NODE_AUTH_TOKEN` in your environ
 Install this build from `dev` under a stable import name
 
 ```sh
-npm install --save-exact '@dwspurpleteam/plugin-frontend-sdk@npm:@dwspurpleteam/plugin-frontend-sdk-dev-0.1.0@0.1.0-build.19.1'
+npm install --save-exact '@dwspurpleteam/plugin-frontend-sdk@0.2.0'
 ```
 
 ## Render the launch data

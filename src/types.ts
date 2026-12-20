@@ -35,7 +35,7 @@ export interface SecureLaunchContext extends PlatformFacts {
 export interface PluginSdkOptions {
   /** Exact trusted HTTPS parent origin from deployment configuration, never from iframe messages. */
   hostOrigin?: string;
-  /** Expected activation for getLaunchContext. Legacy API needs neither secure option. */
+  /** Extended launch requires all three options. */
   activationId?: string;
   /** Expected plugin identity from trusted application configuration. */
   pluginId?: string;
@@ -45,10 +45,12 @@ export interface PluginSdkOptions {
   window?: Window;
 }
 
-export interface PluginSdk {
+export type SecureLaunchParams = LaunchParams & SecureLaunchContext;
+export type SecureOptions = PluginSdkOptions & Required<Pick<PluginSdkOptions, 'activationId' | 'pluginId' | 'hostOrigin'>>;
+
+export interface PluginSdk<T extends LaunchParams = LaunchParams> {
   /** Each call requests a fresh grant; no positive authorization cache. */
-  getLaunchContext(): Promise<SecureLaunchContext>;
-  getLaunchParams(): Promise<LaunchParams>;
+  getLaunchParams(): Promise<T>;
   destroy(): void;
 }
 

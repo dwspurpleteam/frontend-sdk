@@ -16,7 +16,7 @@ Meet открывает страницу плагина внутри iframe. SDK
 Эта команда ставит сборку из `dev` под коротким именем для импорта
 
 ```sh
-npm install --save-exact '@dwspurpleteam/plugin-frontend-sdk@npm:@dwspurpleteam/plugin-frontend-sdk-dev-0.1.0@0.1.0-build.19.1'
+npm install --save-exact '@dwspurpleteam/plugin-frontend-sdk@0.2.0'
 ```
 
 ## Выведите данные на странице

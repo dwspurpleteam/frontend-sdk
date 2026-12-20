@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +41,7 @@ const publishedPackage = {
   }
 };
 
+await rm(resolve(distDir, "src"), { recursive: true, force: true });
 await new Promise((resolvePromise, reject) => {
   const compiler = spawn(process.execPath, [resolve(projectDir, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json'], { cwd: projectDir, stdio: 'inherit' });
   compiler.on('error', reject);
