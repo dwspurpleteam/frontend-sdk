@@ -24,7 +24,7 @@
 
 SDK передаёт порт родителю через postMessage. Ответ принимается только через порт с совпадающими requestId и nonce. Требуется совместное обновление хоста и плагинов.
 
-[Launch v2](https://github.com/dwspurpleteam/specs/blob/feature/42/secure-launch-spec/specs/plugin-frontend-sdk/spec.md)
+[Launch v2](https://github.com/dwspurpleteam/specs/blob/feature/42/secure-launch-spec/specs/plugin-frontend-sdk/plugin-frontend-sdk-spec-v2.0.md)
 
 ---
 
