@@ -2,7 +2,7 @@
 
 [Contents](../../README.en.md) · [Русский](../ru/start.md)
 
-Meet opens your page in an iframe. The SDK asks the parent window for the current call and user. This example assumes a TypeScript project with a bundler such as Vite
+The host opens your page in an iframe. The SDK asks the parent window for the current call and user. This example assumes a TypeScript project with a bundler such as Vite
 
 ## Install the package
 
@@ -13,10 +13,10 @@ Add these lines to the project's `.npmrc`. Set `NODE_AUTH_TOKEN` in your environ
 //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
 ```
 
-Install this build from `dev` under a stable import name
+Once version 0.2.0 is published, install it from the package registry.
 
 ```sh
-npm install --save-exact '@dwspurpleteam/plugin-frontend-sdk@npm:@dwspurpleteam/plugin-frontend-sdk-dev-0.1.0@0.1.0-build.19.1'
+npm install --save-exact '@dwspurpleteam/plugin-frontend-sdk@0.2.0'
 ```
 
 ## Render the launch data
@@ -44,9 +44,9 @@ const output = document.getElementById('welcome');
 if (output) void showWelcome(output);
 ```
 
-Build the app and serve it over HTTPS. Put the page URL in `frontend.url-web`. Check asset paths if you serve it under a subdirectory. Opening the page directly produces `INVALID_OPTIONS`. Launch it inside Meet to see the greeting
+Build the app and serve it over HTTPS. Put the page URL in `frontend.url-web`. Check asset paths if you serve it under a subdirectory. Opening the page directly produces `INVALID_OPTIONS`. Launch it inside the host application to see the greeting
 
-Meet allows scripts and downloads in the iframe. Its sandbox omits `allow-same-origin`, which affects browser storage and CORS. Keep `activationSecret` on your server. Authorize requests independently of the SDK data
+Check the sandbox and CORS policy of your host. For API access see the [token refresh example](../../examples/authorized.ts). Keep service secrets on the server.
 
 ---
 
