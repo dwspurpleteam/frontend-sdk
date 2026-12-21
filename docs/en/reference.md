@@ -6,9 +6,9 @@
 
 ## LaunchParams
 
-* Meet sends the LiveKit room SID as `call.id`. Match it to the server's `callId`. Use `call.name` for display
-* `user.id` identifies the user. For guests Meet may fall back to a member or session ID. `user.displayName` holds the name, `user.isGuest` is a boolean and `user.photoUrl` is optional
-* `session.id` matches the LiveKit participant identity. All fields except `isGuest` must be nonempty strings when present
+* `call.id` identifies the current call. Display `call.name` in the UI.
+* `user.id` identifies the user within the host. Use `user.displayName` for display. The guest flag `user.isGuest` is a boolean and `user.photoUrl` is optional.
+* `session.id` identifies the current participant connection. All basic fields except `isGuest` must be nonempty strings when present.
 
 ## PluginSdkError
 

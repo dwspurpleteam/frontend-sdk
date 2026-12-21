@@ -5,13 +5,14 @@
 Start with the participant's name. Publish the page together with the plugin server endpoints
 
 * [Install the SDK and display a name](docs/en/start.md)
-* [Register the plugin and launch it in Meet](docs/en/register.md)
+* [Register the plugin and launch it in a call](docs/en/register.md)
 * [Look up LaunchParams, messages and errors](docs/en/reference.md)
 
 ## Examples and source
 
 * [Java SDK](https://github.com/dwspurpleteam/plugin-sdk-java)
 * [PluginSdk](src/types.ts)
+* [Authorized request and token refresh](examples/authorized.ts)
 * [TypeScript](examples/basic-usage.ts) · [User info](examples/user-info.ts)
 * [Attendance](https://github.com/dwspurpleteam/plugins/tree/main/plugin-attendance/frontend)
 
