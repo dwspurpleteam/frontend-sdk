@@ -24,7 +24,7 @@ Use `init()` for basic launch or `init({ hostOrigin, activationId, pluginId })` 
 
 The SDK transfers a port via postMessage and accepts only port replies with matching requestId and nonce. Upgrade the host and plugins together.
 
-[Launch v2](https://github.com/dwspurpleteam/specs/blob/feature/42/secure-launch-spec/specs/plugin-frontend-sdk/launch-v2.md)
+[Launch v2](https://github.com/dwspurpleteam/specs/blob/feature/42/secure-launch-spec/specs/plugin-frontend-sdk/spec.md)
 
 ---
 
